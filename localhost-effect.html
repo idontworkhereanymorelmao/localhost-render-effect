@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Localhost Render Effect // Нестабильный экземпляр</title>
+    <style>
+        :root {
+            --bg-color: #0c0c0e;
+            --fg-color: #f0f0f4;
+            --accent-color: #FF553D;
+            --muted-color: #6a6a75;
+            --card-bg: #151518;
+            --border-color: #2a2a30;
+            --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--fg-color);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 40px 20px;
+            overflow-x: hidden;
+        }
+
+        .header-container {
+            width: 100%;
+            max-width: 900px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .site-title {
+            font-size: 14px;
+            font-family: var(--font-mono);
+            color: var(--muted-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .badge {
+            background: rgba(255, 85, 61, 0.15);
+            color: var(--accent-color);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 85, 61, 0.3);
+            text-transform: uppercase;
+        }
+
+        .hero-section {
+            width: 100%;
+            max-width: 900px;
+            padding: 60px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            user-select: none;
+        }
+
+        .eyebrow-box {
+            width: 100%;
+            max-width: 760px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--accent-color);
+            margin-bottom: 16px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        .eyebrow-text {
+            display: inline-block;
+            transition: color 0.3s ease;
+        }
+
+        .canvas-wrapper {
+            width: 100%;
+            max-width: 760px;
+            aspect-ratio: 606 / 116;
+            position: relative;
+            cursor: pointer;
+        }
+
+        #wordmark-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        .hint-text {
+            margin-top: 24px;
+            font-size: 13px;
+            color: var(--muted-color);
+            font-family: var(--font-mono);
+            text-align: center;
+        }
+
+        .hint-text span {
+            color: var(--fg-color);
+            background: var(--card-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Controls UI */
+        .controls-panel {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 40px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .controls-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--fg-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--muted-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-color);
+            background: var(--bg-color);
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .control-group input[type="text"] {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--fg-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .control-group input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--bg-color);
+            color: var(--fg-color);
+            border: 1px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--border-color);
+            border-color: var(--muted-color);
+        }
+
+        .btn-primary {
+            background: rgba(255, 85, 61, 0.15);
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-color);
+            color: #fff;
+        }
+
+        /* Explanation Section */
+        .explanation-section {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 40px;
+            line-height: 1.7;
+            color: #ccc;
+        }
+
+        .explanation-section h2 {
+            font-size: 22px;
+            color: #fff;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .explanation-section h3 {
+            font-size: 17px;
+            color: var(--accent-color);
+            margin: 20px 0 10px 0;
+        }
+
+        .explanation-section p {
+            margin-bottom: 14px;
+            font-size: 15px;
+        }
+
+        .explanation-section code {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ff8e7d;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+        }
+
+        .explanation-section ul {
+            margin-left: 20px;
+            margin-bottom: 16px;
+        }
+
+        .explanation-section li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header-container">
+        <div class="site-title">// INTERACTIVE PARTICLE WORDMARK</div>
+        <div class="badge">Render Conference Effect</div>
+    </header>
+
+    <main class="hero-section">
+        <div class="eyebrow-box">
+            <span id="eyebrow" class="eyebrow-text">render://localhost:2026</span>
+        </div>
+        <div class="canvas-wrapper" id="canvas-container">
+            <canvas id="wordmark-canvas"></canvas>
+        </div>
+        <div class="hint-text">
+            <span>Наведите курсор</span> для отталкивания частиц &nbsp;&bull;&nbsp; <span>Кликайте (x5)</span> для дестабилизации экземпляра
+        </div>
+    </main>
+
+    <section class="controls-panel">
+        <div class="controls-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            Панель управления параметрами физики
+        </div>
+        <div class="controls-grid">
+            <div class="control-group">
+                <label>Режим отрисовки:</label>
+                <input type="text" id="ctrl-text" value="LOCALHOST" placeholder="Введите текст...">
+            </div>
+            <div class="control-group">
+                <label>Размер шрифта текста: <span id="val-fontsize">Авто</span></label>
+                <input type="range" id="ctrl-fontsize" min="0" max="115" step="5" value="0">
+            </div>
+            <div class="control-group">
+                <label>Сила взрыва при клике: <span id="val-burst">4.0</span></label>
+                <input type="range" id="ctrl-burst" min="1" max="12" step="0.5" value="4.0">
+            </div>
+            <div class="control-group">
+                <label>Радиус отталкивания: <span id="val-radius">35</span>px</label>
+                <input type="range" id="ctrl-radius" min="15" max="80" step="5" value="35">
+            </div>
+            <div class="control-group">
+                <label>Упругость пружины: <span id="val-spring">0.08</span></label>
+                <input type="range" id="ctrl-spring" min="0.02" max="0.25" step="0.01" value="0.08">
+            </div>
+            <div class="control-group">
+                <label>Плотность частиц: <span id="val-sample">2</span>px grid</label>
+                <input type="range" id="ctrl-sample" min="2" max="5" step="1" value="2">
+            </div>
+            <div class="control-group">
+                <label>Лимит кликов (сброс): <span id="val-threshold">5</span></label>
+                <input type="range" id="ctrl-threshold" min="2" max="10" step="1" value="5">
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" id="btn-shatter">💥 Детоновать (Принудительный сброс)</button>
+            <button class="btn" id="btn-reset-logo">↻ Вернуть логотип Localhost</button>
+            <button class="btn" id="btn-clear-clicks">⚡ Сбросить счетчик кликов</button>
+        </div>
+    </section>
+
+    <section class="explanation-section">
+        <h2>Как устроен этот эффект (Анатомия «Нестабильного экземпляра»)</h2>
+        <p>Эффект на сайте <strong>localhost.render.com</strong> представляет собой высокопроизводительную интерактивную систему частиц, реализованную на HTML5 Canvas без тяжелых 3D-движков (Three.js/WebGL). Весь секрет заключается в математике пружинного маятника и дискретизации векторного изображения.</p>
+        
+        <h3>1. Генерация сетки частиц (Sampling)</h3>
+        <p>Логотип (или любой другой текст/SVG) сначала отрисовывается в скрытый оффскрин-канвас с базовым разрешением (606×116 px). Затем алгоритм проходит по пикселям с шагом сетки <code>sample</code> (обычно 2 или 3 пикселя). Если пиксель непрозрачен (Alpha > 128), в массив частиц добавляется объект с координатами:</p>
+        <ul>
+            <li><code>hx, hy</code> — «домашние» (исходные) координаты частицы, куда она стремится вернуться;</li>
+            <li><code>x, y</code> — текущие динамические координаты на экране;</li>
+            <li><code>vx, vy</code> — вектор скорости частицы.</li>
+        </ul>
+
+        <h3>2. Интерактивная физика: Отталкивание (Hover Push)</h3>
+        <p>При движении мыши (или касании пальцем на смартфонах) вычисляется расстояние от курсора до каждой частицы: <code>dist = sqrt((x - mx)² + (y - my)²)</code>. Если расстояние меньше заданного радиуса <code>radius</code>, на частицу действует отталкивающая сила, пропорциональная близости к курсору: <code>force = (1 - dist / radius) * push</code>. Кроме того, частицы перенимают часть кинетической энергии движущегося курсора (параметр <code>velInf</code>).</p>
+
+        <h3>3. Пружинный маятник и затухание (Spring & Damping)</h3>
+        <p>На каждом кадре анимации (через <code>requestAnimationFrame</code>) частицы стремятся вернуться на свои места по закону Гука. Ускорение направлено к домашней точке: <code>vx += (hx - x) * spring</code>. Чтобы частицы не колебались бесконечно, скорость гасится коэффициентом трения: <code>vx *= damping</code> (например, 0.88).</p>
+
+        <h3>4. Механика «Нестабильного экземпляра» при нажатии (Click Burst & Threshold)</h3>
+        <p>Именно эта часть вызвала ваш вопрос! При клике по области логотипа происходят одновременно три события:</p>
+        <ul>
+            <li><strong>Радиальный взрыв (Radial Burst):</strong> Вокруг точки клика в радиусе 150px генерируется мощная импульсная сила. Частицы разлетаются во все стороны от точки удара со скоростью <code>burstForce</code>.</li>
+            <li><strong>Счетчик кликов и Scramble-текст:</strong> Каждое нажатие увеличивает счетчик <code>clickCount</code>. При этом запускается алгоритм «текстового скремблера» (scramble effect), который с эффектом хакерской печати меняет текст над канвасом на <code>фрагмент [N]/5 // нестабильный экземпляр</code>.</li>
+            <li><strong>Системный сброс (The Unstable Shatter):</strong> Как только счетчик достигает предела (5 кликов), экземпляр объявляется «нестабильным». Запускается фаза деконструкции: частицы распадаются в хаотичные цифровые потоки (ASCII-дождь из символов <code>░▒▓█!@#$%</code>), имитируя сбой системы или откат к исходному коду, после чего пружинная физика плавно собирает логотип обратно в идеальное состояние.</li>
+        </ul>
+    </section>
+
+    <script>
+        // --- SVG PATHS FOR RENDER'S "LOCALHOST" WORDMARK ---
+        const LOCALHOST_PATHS = [ "M577.601 112.95C562.918 112.95 554.85 104.075 554.85 89.7147V55.22C554.85 53.2397 553.244 51.6343 551.264 51.6343H542.138C540.158 51.6343 538.553 50.0289 538.553 48.0486V35.5344C538.553 33.554 540.158 31.9487 542.138 31.9487H551.264C553.244 31.9487 554.85 30.3433 554.85 28.3629V10.6853C554.85 8.70499 556.455 7.09961 558.436 7.09961H579.179C581.159 7.09961 582.765 8.70499 582.765 10.6853V28.3629C582.765 30.3433 584.37 31.9487 586.35 31.9487H598.542C600.522 31.9487 602.128 33.554 602.128 35.5344V48.0486C602.128 50.0289 600.522 51.6343 598.542 51.6343H586.35C584.37 51.6343 582.765 53.2397 582.765 55.22V85.358C582.765 89.5533 584.701 91.651 589.219 91.651H602.414C604.395 91.651 606 93.2563 606 95.2367V109.364C606 111.345 604.395 112.95 602.414 112.95H577.601Z","M509.632 115.37C487.448 115.37 474.494 106.14 470.282 94.623C469.6 92.7586 470.873 90.8408 472.817 90.4398L491.257 86.6366C493.325 86.2101 495.317 87.6849 496.192 89.6066C497.839 93.2236 501.741 97.6209 510.601 97.6209C517.7 97.6209 521.573 94.7165 521.573 90.5212C521.573 86.9713 519.475 84.2283 512.053 82.9374L501.403 80.8397C482.847 77.2899 472.843 71.481 472.843 55.5066C472.843 40.5004 485.913 29.3667 509.955 29.3667C530.974 29.3667 541.14 37.9993 545.413 46.1004C546.366 47.9078 545.269 50.0209 543.31 50.6009L525.756 55.7978C523.882 56.3528 521.951 55.2704 520.982 53.5719C518.542 49.2906 514.267 46.632 508.503 46.632C501.887 46.632 498.66 49.5364 498.66 53.409C498.66 57.2815 501.403 59.0565 509.31 60.5087L520.766 62.445C537.87 65.5108 549.81 73.2559 549.81 88.2622C549.81 104.559 535.934 115.37 509.632 115.37Z","M432.473 115.693C405.687 115.693 387.615 98.105 387.615 72.4492C387.615 46.3092 405.687 29.3667 432.473 29.3667C459.258 29.3667 477.491 46.3092 477.491 72.4492C477.491 98.9118 459.258 115.693 432.473 115.693ZM432.473 95.3619C441.831 95.3619 447.802 88.2622 447.802 72.6105C447.802 56.9588 441.831 49.6977 432.473 49.6977C423.114 49.6977 417.305 56.9588 417.305 72.6105C417.305 88.2622 423.114 95.3619 432.473 95.3619Z","M316.287 112.95C314.307 112.95 312.701 111.345 312.701 109.365V3.58573C312.701 1.60539 314.307 0 316.287 0H337.03C339.011 0 340.616 1.60538 340.616 3.58572V30.9806C340.616 34.6682 346.686 36.7704 349.71 34.6597C354.064 31.6202 359.827 29.3671 367.24 29.3671C384.183 29.3671 393.541 40.0167 393.541 58.7341V109.365C393.541 111.345 391.936 112.95 389.956 112.95H368.567C366.586 112.95 364.981 111.345 364.981 109.365V64.0589C364.981 55.1843 360.786 51.1503 354.17 51.1503C342.23 51.1503 341.1 63.8976 341.1 71.1587V109.365C341.1 111.345 339.495 112.95 337.514 112.95H316.287Z","M275.782 112.95C273.802 112.95 272.196 111.345 272.196 109.365V93.2646V19.6856V3.58572C272.196 1.60538 273.802 0 275.782 0H296.687C298.667 0 300.273 1.60538 300.273 3.58572V93.2646V109.365C300.273 111.345 298.667 112.95 296.687 112.95H275.782Z","M239.961 57.7656C239.961 51.4727 236.411 47.7615 228.504 47.7615C220.933 47.7615 216.76 50.8204 214.657 55.9889C213.941 57.748 212.196 58.974 210.323 58.6618L190.915 55.4271C189.018 55.1109 187.679 53.341 188.202 51.4899C191.752 38.9149 206.141 29.3667 228.988 29.3667C253.192 29.3667 267.23 40.0163 267.23 61.3155V87.7781C267.23 91.6507 267.876 92.7802 271.748 92.7802H274.455C276.436 92.7802 278.041 94.3856 278.041 96.3659V109.364C278.041 111.345 276.436 112.95 274.455 112.95H259.324C253.929 112.95 250.031 111.761 247.378 109.567C244.813 107.447 239.172 106.241 236.586 108.334C231.565 112.398 224.393 115.693 215.112 115.693C199.137 115.693 188.488 106.657 188.488 91.9734C188.488 71.6994 209.439 63.4839 237.066 60.9168C238.698 60.7652 239.961 59.4049 239.961 57.7656ZM216.241 89.069C216.241 93.9097 219.468 96.8141 225.277 96.8141C233.184 96.8141 239.961 91.4893 239.961 80.1943V79.1777C239.961 77.0479 238.112 75.3786 236.004 75.6796C224.363 77.3417 216.241 80.7818 216.241 89.069Z","M153.97 115.693C127.507 115.693 109.597 98.5891 109.597 72.6105C109.597 46.4706 128.314 29.3667 154.131 29.3667C173.827 29.3667 188.142 38.7494 194.013 52.4111C194.804 54.2518 193.703 56.2931 191.781 56.8591L172.502 62.5363C170.569 63.1055 168.575 61.9534 167.804 60.0918C164.976 53.2623 159.892 49.5364 153.486 49.5364C144.289 49.5364 137.512 56.9588 137.512 72.2878C137.512 87.6168 144.45 95.3619 153.647 95.3619C160.614 95.3619 165.451 91.4782 168.379 83.8213C169.071 82.012 170.955 80.884 172.836 81.3458L192.713 86.2257C194.717 86.7177 195.907 88.8046 195.13 90.7164C188.79 106.326 174.246 115.693 153.97 115.693Z","M71.0009 115.693C44.2156 115.693 26.1436 98.105 26.1436 72.4492C26.1436 46.3092 44.2156 29.3667 71.0009 29.3667C97.7863 29.3667 116.02 46.3092 116.02 72.4492C116.02 98.9118 97.7863 115.693 71.0009 115.693ZM71.0009 95.3619C80.3597 95.3619 86.3299 88.2622 86.3299 72.6105C86.3299 56.9588 80.3597 49.6977 71.0009 49.6977C61.6422 49.6977 55.8333 56.9588 55.8333 72.6105C55.8333 88.2622 61.6422 95.3619 71.0009 95.3619Z","M3.58572 112.95C1.60538 112.95 0 111.345 0 109.365V93.2646V19.6856V3.58572C0 1.60538 1.60538 0 3.58572 0H24.4905C26.4708 0 28.0762 1.60538 28.0762 3.58572V93.2646V109.365C28.0762 111.345 26.4708 112.95 24.4905 112.95H3.58572Z" ];
+
+        // --- STATE & CONFIG ---
+        const config = {
+            sample: 2,
+            radius: 35,
+            push: 0.5,
+            velInf: 0.12,
+            spring: 0.08,
+            damping: 0.88,
+            burst: 4.0,
+            burstR: 150,
+            clickThreshold: 5,
+            mode: 'logo', // 'logo' or 'text'
+            customText: 'LOCALHOST',
+            fontSize: 0 // 0 = Автоматически
+        };
+
+        let particles = [];
+        let asciiTrails = [];
+        let state = 'idle'; // 'idle', 'ascii', 'reform'
+        let stateStartTime = 0;
+        let clickCount = 0;
+        let isDarkMode = true;
+
+        // Canvas setup
+        const container = document.getElementById('canvas-container');
+        const canvas = document.getElementById('wordmark-canvas');
+        const ctx = canvas.getContext('2d');
+        const eyebrow = document.getElementById('eyebrow');
+
+        const BASE_W = 606;
+        const BASE_H = 116;
+        let scale = 1;
+        let rect = { left: 0, top: 0, width: 0, height: 0 };
+
+        // Pointer tracking
+        const pointer = {
+            x: -9999, y: -9999,
+            px: -9999, py: -9999,
+            vx: 0, vy: 0, speed: 0,
+            inside: false
+        };
+
+        // --- ASCII CHARACTER PALETTE ---
+        const ASCII_CHARS = "░▒▓█!@#$%^&*()_+-=[]{}|;:,.<>?/~`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const SHADER_BLOCKS = ["░", "▒", "▓", "█", "█", "▓", "▒", "░"];
+
+        // --- TEXT SCRAMBLE ANIMATION ---
+        let scrambleReq = null;
+        function setEyebrowText(targetText) {
+            if (scrambleReq) cancelAnimationFrame(scrambleReq);
+            const duration = 400;
+            const startTime = performance.now();
+            const startLen = eyebrow.textContent.length;
+            
+            function animate(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(1, elapsed / duration);
+                const revealIndex = Math.floor(progress * targetText.length);
+                
+                let result = "";
+                for (let i = 0; i < targetText.length; i++) {
+                    if (i < revealIndex) {
+                        result += targetText[i];
+                    } else if (i === revealIndex && progress < 1) {
+                        result += ASCII_CHARS[Math.floor(Math.random() * ASCII_CHARS.length)];
+                    } else if (i < revealIndex + 3 && progress < 1) {
+                        result += (Math.random() > 0.5) ? ASCII_CHARS[Math.floor(Math.random() * ASCII_CHARS.length)] : " ";
+                    }
+                }
+                eyebrow.textContent = result;
+                if (progress < 1) {
+                    scrambleReq = requestAnimationFrame(animate);
+                } else {
+                    eyebrow.textContent = targetText;
+                    scrambleReq = null;
+                }
+            }
+            scrambleReq = requestAnimationFrame(animate);
+        }
+
+        // --- BUILD PARTICLES FROM SVG OR TEXT ---
+        function buildParticles() {
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = BASE_W;
+            offCanvas.height = BASE_H;
+            const offCtx = offCanvas.getContext('2d');
+            offCtx.clearRect(0, 0, BASE_W, BASE_H);
+            offCtx.fillStyle = '#000';
+
+            if (config.mode === 'logo' && LOCALHOST_PATHS.length > 0) {
+                const path2d = new Path2D();
+                for (const p of LOCALHOST_PATHS) {
+                    path2d.addPath(new Path2D(p));
+                }
+                offCtx.fill(path2d);
+            } else {
+                const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+                let fontSize = config.fontSize > 0 ? config.fontSize : 86;
+                
+                // Убираем CSS-переменные из canvas.font и делаем умное масштабирование
+                offCtx.font = `900 ${fontSize}px ${fontFamily}`;
+                const metrics = offCtx.measureText(config.customText);
+                const maxW = BASE_W * 0.92;
+                
+                if (config.fontSize === 0) {
+                    if (metrics.width > maxW && metrics.width > 0) {
+                        fontSize = Math.max(28, Math.floor(fontSize * (maxW / metrics.width)));
+                    } else if (config.customText.length <= 5 && metrics.width < BASE_W * 0.55 && metrics.width > 0) {
+                        fontSize = Math.min(108, Math.floor(fontSize * Math.min(1.3, (BASE_W * 0.7) / metrics.width)));
+                    }
+                } else if (metrics.width > maxW && metrics.width > 0) {
+                    fontSize = Math.max(28, Math.floor(fontSize * (maxW / metrics.width)));
+                }
+                
+                offCtx.font = `900 ${fontSize}px ${fontFamily}`;
+                offCtx.textAlign = 'center';
+                offCtx.textBaseline = 'middle';
+                offCtx.fillText(config.customText, BASE_W / 2, BASE_H / 2);
+            }
+
+            const imgData = offCtx.getImageData(0, 0, BASE_W, BASE_H).data;
+            const newParticles = [];
+            const step = config.sample;
+
+            for (let y = 0; y < BASE_H; y += step) {
+                for (let x = 0; x < BASE_W; x += step) {
+                    const idx = (y * BASE_W + x) * 4;
+                    if (imgData[idx + 3] > 128) {
+                        newParticles.push({
+                            hx: x + step / 2,
+                            hy: y + step / 2,
+                            x: x + step / 2,
+                            y: y + step / 2,
+                            vx: (Math.random() - 0.5) * 2,
+                            vy: (Math.random() - 0.5) * 2,
+                            lostFor: 0,
+                            colJitter: Math.random(),
+                            seed: Math.random() * 1000
+                        });
+                    }
+                }
+            }
+            particles = newParticles;
+        }
+
+        // --- RESIZE & SCALING ---
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            rect = canvas.getBoundingClientRect();
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            scale = w / BASE_W;
+            ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+        }
+
+        window.addEventListener('resize', resize);
+
+        // --- POINTER EVENTS ---
+        function updatePointerPos(clientX, clientY) {
+            const r = canvas.getBoundingClientRect();
+            const x = (clientX - r.left) / scale;
+            const y = (clientY - r.top) / scale;
+            if (!pointer.inside) {
+                pointer.x = x; pointer.y = y;
+                pointer.px = x; pointer.py = y;
+                pointer.vx = 0; pointer.vy = 0;
+                pointer.inside = true;
+            } else {
+                pointer.x = x; pointer.y = y;
+            }
+        }
+
+        window.addEventListener('pointermove', (e) => updatePointerPos(e.clientX, e.clientY));
+        window.addEventListener('pointerleave', () => {
+            pointer.inside = false;
+            pointer.x = -9999; pointer.y = -9999;
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches[0]) {
+                updatePointerPos(e.touches[0].clientX, e.touches[0].clientY);
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // --- CLICK EFFECT & SHATTER DESTRUCTION ---
+        function triggerClickBurst(cx, cy) {
+            const s = config.burstR;
+            let affected = 0;
+            for (const p of particles) {
+                const dx = p.x - cx;
+                const dy = p.y - cy;
+                const dist = Math.sqrt(dx * dx + dy * dy) + 0.001;
+                if (dist < s) {
+                    const factor = (1 - dist / s);
+                    const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.5;
+                    const force = factor * config.burst * (0.8 + Math.random() * 0.6);
+                    p.vx += Math.cos(angle) * force * 5;
+                    p.vy += Math.sin(angle) * force * 5;
+                    p.lostFor = 0;
+                    affected++;
+                }
+            }
+
+            // Spawn ASCII trails
+            const count = 4 + Math.floor(Math.random() * 4);
+            const now = performance.now();
+            for (let i = 0; i < count; i++) {
+                const y = Math.max(10, Math.min(BASE_H - 10, cy + (i - count / 2) * 12));
+                asciiTrails.push({
+                    y: y,
+                    x0: Math.max(0, cx - 80 - Math.random() * 60),
+                    x1: Math.min(BASE_W, cx + 80 + Math.random() * 60),
+                    born: now + i * 30,
+                    dur: 350 + Math.random() * 200,
+                    seed: Math.random() * 1000
+                });
+            }
+        }
+
+        function initiateShatter() {
+            state = 'ascii';
+            stateStartTime = performance.now();
+            setEyebrowText("перезагрузка системы // восстановление исходного кода");
+            
+            // Scatter particles wildly for matrix rain
+            for (const p of particles) {
+                p.vx = (Math.random() - 0.5) * 15;
+                p.vy = (Math.random() - 0.5) * 15 - 5;
+                p._sx = p.x;
+                p._sy = p.y;
+            }
+
+            // Add massive ASCII shower
+            const now = performance.now();
+            for (let i = 0; i < 20; i++) {
+                asciiTrails.push({
+                    y: Math.random() * BASE_H,
+                    x0: Math.random() * BASE_W * 0.5,
+                    x1: Math.random() * BASE_W * 0.5 + BASE_W * 0.5,
+                    born: now + i * 50,
+                    dur: 600 + Math.random() * 400,
+                    seed: Math.random() * 1000
+                });
+            }
+
+            setTimeout(() => {
+                state = 'reform';
+                stateStartTime = performance.now();
+                setEyebrowText("экземпляр восстановлен // система стабильна");
+                for (const p of particles) {
+                    p._sx = p.x;
+                    p._sy = p.y;
+                }
+                setTimeout(() => {
+                    if (state === 'reform') {
+                        state = 'idle';
+                        clickCount = 0;
+                        setEyebrowText("render://localhost:2026");
+                    }
+                }, 1800);
+            }, 1500);
+        }
+
+        canvas.addEventListener('click', (e) => {
+            if (state !== 'idle') return;
+            const r = canvas.getBoundingClientRect();
+            const cx = (e.clientX - r.left) / scale;
+            const cy = (e.clientY - r.top) / scale;
+            
+            triggerClickBurst(cx, cy);
+            clickCount++;
+            
+            if (clickCount < config.clickThreshold) {
+                setEyebrowText("фрагмент " + clickCount + "/" + config.clickThreshold + " // нестабильный экземпляр");
+            } else {
+                initiateShatter();
+            }
+        });
+
+        // --- PHYSICS & RENDER LOOP ---
+        let lastTime = performance.now();
+
+        function renderLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+            lastTime = now;
+
+            // Update pointer velocity
+            const dx = pointer.x - pointer.px;
+            const dy = pointer.y - pointer.py;
+            pointer.vx = pointer.vx * 0.7 + dx * 0.3;
+            pointer.vy = pointer.vy * 0.7 + dy * 0.3;
+            pointer.speed = Math.hypot(pointer.vx, pointer.vy);
+            pointer.px = pointer.x;
+            pointer.py = pointer.y;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, BASE_W, BASE_H);
+
+            const sampleSize = config.sample;
+            ctx.fillStyle = '#f0f0f4';
+
+            if (state === 'idle') {
+                // Standard interactive physics
+                for (const p of particles) {
+                    if (pointer.inside && pointer.x > -9000) {
+                        const distX = p.x - pointer.x;
+                        const distY = p.y - pointer.y;
+                        const distSq = distX * distX + distY * distY;
+                        const radSq = config.radius * config.radius;
+                        if (distSq < radSq) {
+                            const dist = Math.sqrt(distSq) + 0.001;
+                            const factor = 1 - dist / config.radius;
+                            const pushForce = factor * config.push * 10;
+                            p.vx += (distX / dist) * pushForce;
+                            p.vy += (distY / dist) * pushForce;
+
+                            // Velocity inheritance
+                            const spd = Math.min(pointer.speed, 6) / 6;
+                            p.vx += pointer.vx * factor * config.velInf * spd * 2;
+                            p.vy += pointer.vy * factor * config.velInf * spd * 2;
+                        }
+                    }
+
+                    // Spring return to home
+                    p.vx += (p.hx - p.x) * config.spring;
+                    p.vy += (p.hy - p.y) * config.spring;
+                    p.vx *= config.damping;
+                    p.vy *= config.damping;
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    ctx.fillRect(p.x - sampleSize / 2, p.y - sampleSize / 2, sampleSize, sampleSize);
+                }
+            } else if (state === 'ascii') {
+                // Dissolve / Matrix rain state
+                const elapsed = (now - stateStartTime) / 1000;
+                ctx.fillStyle = '#FF553D'; // Coral ASCII burst
+                
+                for (const p of particles) {
+                    p.x += p.vx * 0.5;
+                    p.y += p.vy * 0.5 + 1.2; // Gravity fall
+                    p.vx *= 0.96;
+                    p.vy *= 0.96;
+                    
+                    if (Math.random() > 0.3) {
+                        ctx.fillRect(p.x - sampleSize / 2, p.y - sampleSize / 2, sampleSize, sampleSize);
+                    }
+                }
+            } else if (state === 'reform') {
+                // Interpolate back to home
+                const elapsed = (now - stateStartTime) / 1000;
+                const progress = Math.min(1, elapsed / 1.5);
+                const ease = 1 - Math.pow(1 - progress, 3);
+
+                ctx.fillStyle = progress > 0.8 ? '#f0f0f4' : '#ff8e7d';
+
+                for (const p of particles) {
+                    const sx = p._sx !== undefined ? p._sx : p.x;
+                    const sy = p._sy !== undefined ? p._sy : p.y;
+                    p.x = sx + (p.hx - sx) * ease;
+                    p.y = sy + (p.hy - sy) * ease;
+                    p.vx = 0;
+                    p.vy = 0;
+
+                    ctx.fillRect(p.x - sampleSize / 2, p.y - sampleSize / 2, sampleSize, sampleSize);
+                }
+            }
+
+            // Render ASCII Trails
+            asciiTrails = asciiTrails.filter(t => (now - t.born) < (t.dur + 50));
+            if (asciiTrails.length > 0) {
+                ctx.font = '500 10px SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace';
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = '#FF553D';
+                
+                for (const t of asciiTrails) {
+                    if (now < t.born) continue;
+                    const age = now - t.born;
+                    const alpha = age < 50 ? age / 50 : Math.max(0, 1 - (age - t.dur) / 50);
+                    ctx.globalAlpha = alpha;
+                    
+                    const charCount = Math.floor((t.x1 - t.x0) / 8);
+                    for (let c = 0; c < charCount; c += 2) {
+                        const charX = t.x0 + c * 8;
+                        const charIdx = Math.floor((t.seed * 131 + c * 17 + Math.floor(now / 40)) % SHADER_BLOCKS.length);
+                        ctx.fillText(SHADER_BLOCKS[charIdx], charX, t.y);
+                    }
+                }
+                ctx.globalAlpha = 1.0;
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // --- UI CONTROLS BINDING ---
+        document.getElementById('ctrl-fontsize').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            config.fontSize = val;
+            document.getElementById('val-fontsize').textContent = val === 0 ? "Авто" : `${val}px`;
+            if (config.mode === 'text') {
+                buildParticles();
+            }
+        });
+
+        document.getElementById('ctrl-text').addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (val.trim().toLowerCase() === 'localhost' || val.trim() === '') {
+                config.mode = 'logo';
+            } else {
+                config.mode = 'text';
+                config.customText = val;
+            }
+            buildParticles();
+        });
+
+        document.getElementById('ctrl-burst').addEventListener('input', (e) => {
+            config.burst = parseFloat(e.target.value);
+            document.getElementById('val-burst').textContent = config.burst.toFixed(1);
+        });
+
+        document.getElementById('ctrl-radius').addEventListener('input', (e) => {
+            config.radius = parseInt(e.target.value);
+            document.getElementById('val-radius').textContent = config.radius;
+        });
+
+        document.getElementById('ctrl-spring').addEventListener('input', (e) => {
+            config.spring = parseFloat(e.target.value);
+            document.getElementById('val-spring').textContent = config.spring.toFixed(2);
+        });
+
+        document.getElementById('ctrl-sample').addEventListener('input', (e) => {
+            config.sample = parseInt(e.target.value);
+            document.getElementById('val-sample').textContent = config.sample;
+            buildParticles();
+        });
+
+        document.getElementById('ctrl-threshold').addEventListener('input', (e) => {
+            config.clickThreshold = parseInt(e.target.value);
+            document.getElementById('val-threshold').textContent = config.clickThreshold;
+        });
+
+        document.getElementById('btn-shatter').addEventListener('click', () => {
+            initiateShatter();
+        });
+
+        document.getElementById('btn-reset-logo').addEventListener('click', () => {
+            document.getElementById('ctrl-text').value = 'LOCALHOST';
+            document.getElementById('ctrl-fontsize').value = 0;
+            document.getElementById('val-fontsize').textContent = "Авто";
+            config.fontSize = 0;
+            config.mode = 'logo';
+            buildParticles();
+            state = 'idle';
+            clickCount = 0;
+            setEyebrowText("render://localhost:2026");
+        });
+
+        document.getElementById('btn-clear-clicks').addEventListener('click', () => {
+            clickCount = 0;
+            setEyebrowText("render://localhost:2026");
+        });
+
+        // Initialize
+        resize();
+        buildParticles();
+        requestAnimationFrame(renderLoop);
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a15d343bce1c56f6',t:'MTc4MzE1ODM5OQ=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
